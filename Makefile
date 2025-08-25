@@ -13,20 +13,19 @@ lint:
 	go vet ./... && go fmt ./...
 
 test:
-	go test ./...
-	cd tests && go test -v
+	go test ./internal/... ./cmd/...
 
 test-snapshots:
-	cd tests && go test -v
+	go test -v ./tests/...
 
 test-snapshots-update:
-	cd tests && UPDATE_SNAPSHOTS=1 go test -v
+	UPDATE_SNAPSHOTS=1 go test -v ./tests/...
 
 test-cli-snapshots:
-	cd tests && go test -run TestCLISnapshots -v
+	go test -run TestCLISnapshots -v
 
 test-cli-snapshots-update:
-	cd tests && UPDATE_SNAPSHOTS=1 go test -run TestCLISnapshots -v
+	UPDATE_SNAPSHOTS=1 go test -run TestCLISnapshots -v
 
 # Versioning commands
 version:

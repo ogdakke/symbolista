@@ -1,6 +1,7 @@
 package concurrent
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 
@@ -59,8 +60,9 @@ func (dw *DirectoryWalker) handleDirectory(path, rootPath string) error {
 		logger.Debug("Error loading gitignore for directory", "path", path, "error", err)
 	}
 
-	if path != rootPath && dw.fileService.ShouldIgnoreFile(path) {
-		logger.Debug("Skipping directory (gitignore)", "path", path)
+	shouldIgnore, reason := dw.fileService.ShouldIgnoreFile(path)
+	if path != rootPath && shouldIgnore {
+		logger.Debug(fmt.Sprintf("Skipping directory (%s)", reason), "path", path)
 		return filepath.SkipDir
 	}
 
@@ -84,14 +86,16 @@ func (dw *DirectoryWalker) handleFile(
 		progressCallback(filesFound, filesFound-filesIgnored)
 	}
 
-	if d.Type()&os.ModeType != 0 {
-		logger.Debug("Skipping special file", "path", path, "mode", d.Type().String())
+	shouldIgnore, reason := dw.fileService.ShouldIgnoreFile(path)
+
+	if shouldIgnore {
+		logger.Debug(fmt.Sprintf("Skipping file (%s)", reason), "path", path)
 		collector.IncrementIgnored()
 		return nil
 	}
 
-	if dw.fileService.ShouldIgnoreFile(path) {
-		logger.Debug("Skipping file (gitignore)", "path", path)
+	if d.Type()&os.ModeType != 0 {
+		logger.Debug("Skipping special file", "path", path, "mode", d.Type().String())
 		collector.IncrementIgnored()
 		return nil
 	}

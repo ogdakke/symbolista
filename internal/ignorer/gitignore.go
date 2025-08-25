@@ -33,7 +33,7 @@ func NewGitignoreMatcher(basePath string) (*GitignoreMatcher, error) {
 func (m *GitignoreMatcher) loadGitignoreForDir(dirPath string) error {
 	gitignorePath := filepath.Join(dirPath, ".gitignore")
 	if _, err := os.Stat(gitignorePath); os.IsNotExist(err) {
-		logger.Debug("No .gitignore found", "path", gitignorePath)
+		logger.Trace("No .gitignore found", "path", gitignorePath)
 		return nil
 	}
 
@@ -51,7 +51,7 @@ func (m *GitignoreMatcher) loadGitignoreForDir(dirPath string) error {
 		line := strings.TrimSpace(scanner.Text())
 		if line != "" && !strings.HasPrefix(line, "#") {
 			patterns = append(patterns, line)
-			logger.Trace("Added gitignore pattern", "pattern", line, "dir", dirPath)
+			logger.Debug("Added gitignore pattern", "pattern", line, "dir", dirPath)
 		}
 	}
 

@@ -51,9 +51,9 @@ func (fs *FileService) ReadFile(path string) (*FileData, error) {
 	}, nil
 }
 
-func (fs *FileService) ShouldIgnoreFile(path string) bool {
+func (fs *FileService) ShouldIgnoreFile(path string) (bool, ignorer.MatcherDecider) {
 	if fs.matcher == nil {
-		return false
+		return false, ignorer.NoMatcher
 	}
 	return fs.matcher.ShouldIgnore(path)
 }

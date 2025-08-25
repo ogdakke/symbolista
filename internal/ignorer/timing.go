@@ -31,30 +31,6 @@ func NewMatcherWithTiming(basePath string, includeDotfiles bool, ignoreGlob []st
 	return tm, nil
 }
 
-func (tm *TimingMatcher) LoadGitignoreForDirectory(dirPath string) error {
-	start := time.Now()
-	defer func() {
-		duration := time.Since(start)
-		atomic.AddInt64(&tm.loadTime, int64(duration))
-		logger.Trace("File matcher load timing", "dir", dirPath, "duration", duration)
-	}()
-
-	return tm.Matcher.LoadGitignoreForDirectory(dirPath)
-}
-
-func (tm *TimingMatcher) ShouldIgnore(path string) bool {
-	start := time.Now()
-	defer func() {
-		duration := time.Since(start)
-		atomic.AddInt64(&tm.matchTime, int64(duration))
-		if duration > time.Microsecond*100 {
-			logger.Trace("File matcher timing", "path", path, "duration", duration)
-		}
-	}()
-
-	return tm.Matcher.ShouldIgnore(path)
-}
-
 func (tm *TimingMatcher) GetLoadTime() time.Duration {
 	if tm == nil {
 		return 0
