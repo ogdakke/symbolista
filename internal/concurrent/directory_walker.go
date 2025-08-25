@@ -66,7 +66,7 @@ func (dw *DirectoryWalker) handleDirectory(path, rootPath string) error {
 		return filepath.SkipDir
 	}
 
-	logger.Trace("Entering directory", "path", path)
+	logger.Debug("Entering directory", "path", path)
 	return nil
 }
 

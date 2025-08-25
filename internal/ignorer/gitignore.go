@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bmatcuk/doublestar/v4"
 	"github.com/ogdakke/symbolista/internal/logger"
 )
 
@@ -84,17 +85,38 @@ func (m *GitignoreMatcher) ShouldIgnore(path string) bool {
 			break
 		}
 
-		if patterns, exists := m.matchers[currentDir]; exists {
+		// Try multiple path variations to handle different path formats
+		var patterns []string
+		var exists bool
+		possibleKeys := []string{
+			currentDir,
+			filepath.Clean(currentDir),
+			"./" + currentDir,
+			"./" + filepath.Clean(currentDir),
+			currentDir + "/",
+			filepath.Clean(currentDir) + "/",
+			"./" + currentDir + "/",
+			"./" + filepath.Clean(currentDir) + "/",
+		}
+
+		for _, key := range possibleKeys {
+			if patterns, exists = m.matchers[key]; exists {
+				break
+			}
+		}
+
+		if exists {
 			// Get relative path from this directory's perspective
 			relPath, err := filepath.Rel(currentDir, path)
 			if err != nil {
 				logger.Debug("Cannot get relative path", "base", currentDir, "path", path, "error", err)
 			} else {
 				relPath = filepath.ToSlash(relPath)
+
 				for _, pattern := range patterns {
 					if m.matchesPattern(relPath, pattern) {
 						duration := time.Since(start)
-						logger.Trace("File matched gitignore pattern", "path", relPath, "pattern", pattern, "gitignore_dir", currentDir, "match_duration", duration)
+						logger.Debug("File matched gitignore pattern", "path", relPath, "pattern", pattern, "gitignore_dir", currentDir, "match_duration", duration)
 						return true
 					}
 				}
@@ -117,60 +139,53 @@ func (m *GitignoreMatcher) ShouldIgnore(path string) bool {
 }
 
 func (m *GitignoreMatcher) matchesPattern(relPath, pattern string) bool {
-	pattern = filepath.ToSlash(pattern)
-
 	if strings.HasSuffix(pattern, "/") {
 		dirPattern := strings.TrimSuffix(pattern, "/")
-		if relPath == dirPattern || strings.HasPrefix(relPath, dirPattern+"/") {
+
+		if relPath == dirPattern {
+			return true
+		}
+
+		if strings.HasPrefix(relPath, dirPattern+"/") {
 			return true
 		}
 
 		parts := strings.Split(relPath, "/")
-		for i, part := range parts {
-			if part == dirPattern {
-				if i == len(parts)-1 || len(parts) > i+1 {
-					return true
-				}
+		for i := range parts {
+			dirPath := strings.Join(parts[:i+1], "/")
+			if dirPath == dirPattern {
+				return true
 			}
 		}
 	}
 
-	// Handle patterns starting with /
-	if after, ok := strings.CutPrefix(pattern, "/"); ok {
-		pattern = after
-		// Root-anchored pattern - match from root only
-		if matched, _ := filepath.Match(pattern, relPath); matched {
-			return true
-		}
-		// For directory traversal, also check if any parent directory matches
-		parts := strings.Split(relPath, "/")
-		for i := range parts {
-			partialPath := strings.Join(parts[:i+1], "/")
-			if matched, _ := filepath.Match(pattern, partialPath); matched {
-				return true
-			}
-		}
-	} else {
-		if matched, _ := filepath.Match(pattern, relPath); matched {
-			return true
-		}
+	matched, err := doublestar.Match(pattern, relPath)
+	if err != nil {
+		logger.Error("Invalid gitignore pattern", "pattern", pattern, "error", err)
+		return false
+	}
+	if matched {
+		return true
+	}
 
-		if matched, _ := filepath.Match(pattern, filepath.Base(relPath)); matched {
+	basename := filepath.Base(relPath)
+	matched, err = doublestar.Match(pattern, basename)
+	if err != nil {
+		return false
+	}
+	if matched {
+		return true
+	}
+
+	parts := strings.Split(relPath, "/")
+	for i := range parts {
+		dirPath := strings.Join(parts[:i+1], "/")
+		matched, err = doublestar.Match(pattern, dirPath)
+		if err != nil {
+			continue
+		}
+		if matched {
 			return true
-		}
-
-		parts := strings.Split(relPath, "/")
-		for _, part := range parts {
-			if matched, _ := filepath.Match(pattern, part); matched {
-				return true
-			}
-		}
-
-		for i := range parts {
-			partialPath := strings.Join(parts[i:], "/")
-			if matched, _ := filepath.Match(pattern, partialPath); matched {
-				return true
-			}
 		}
 	}
 
