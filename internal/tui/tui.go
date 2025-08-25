@@ -17,8 +17,9 @@ func RunTUI(
 	asciiOnly bool,
 	topNSeq int,
 	countSeq bool,
+	ignoreGlob []string,
 ) error {
-	model := NewModel(directory, showPercentages, workerCount, includeDotfiles, asciiOnly, topNSeq, countSeq)
+	model := NewModel(directory, showPercentages, workerCount, includeDotfiles, asciiOnly, topNSeq, countSeq, ignoreGlob)
 
 	p := tea.NewProgram(
 		model,

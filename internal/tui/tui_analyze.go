@@ -35,6 +35,7 @@ func startAnalysis(
 	asciiOnly bool,
 	topNSeq int,
 	countSeq bool,
+	ignoreGlob []string,
 ) tea.Cmd {
 	return func() tea.Msg {
 		logger.Info("Starting async TUI analysis", "directory", directory)
@@ -71,6 +72,7 @@ func startAnalysis(
 				sequenceConfig,
 				progressFunc,
 				topNSeq,
+				ignoreGlob,
 			)
 
 			result, err := analyzer.AnalyzeDirectory(directory)

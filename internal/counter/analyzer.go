@@ -19,6 +19,7 @@ type AnalysisService struct {
 	sequenceConfig   domain.SequenceConfig
 	progressCallback func(filesFound, filesProcessed int)
 	topNSeq          int
+	ignoreGlob       []string
 }
 
 func NewAnalysisService(
@@ -28,6 +29,7 @@ func NewAnalysisService(
 	sequenceConfig domain.SequenceConfig,
 	progressCallback func(filesFound, filesProcessed int),
 	topNSeq int,
+	ignoreGlob []string,
 ) *AnalysisService {
 	return &AnalysisService{
 		workerCount:      workerCount,
@@ -36,15 +38,16 @@ func NewAnalysisService(
 		sequenceConfig:   sequenceConfig,
 		progressCallback: progressCallback,
 		topNSeq:          topNSeq,
+		ignoreGlob:       ignoreGlob,
 	}
 }
 
 func (a *AnalysisService) AnalyzeDirectory(directory string) (domain.AnalysisResult, error) {
 	startTime := time.Now()
 
-	matcher, err := a.initializeGitignoreMatcher(directory)
+	matcher, err := a.initializeFileMatcher(directory)
 	if err != nil {
-		return domain.AnalysisResult{}, fmt.Errorf("could not load gitignore: %w", err)
+		return domain.AnalysisResult{}, fmt.Errorf("could not initialize file matcher: %w", err)
 	}
 
 	result, err := a.performTraversal(directory, matcher)
@@ -67,16 +70,16 @@ func (a *AnalysisService) AnalyzeDirectory(directory string) (domain.AnalysisRes
 	}, nil
 }
 
-func (a *AnalysisService) initializeGitignoreMatcher(directory string) (*ignorer.TimingMatcher, error) {
-	logger.Info("Initializing gitignore matcher", "directory", directory, "includeDotfiles", a.includeDotfiles)
+func (a *AnalysisService) initializeFileMatcher(directory string) (*ignorer.TimingMatcher, error) {
+	logger.Info("Initializing file matcher", "directory", directory, "includeDotfiles", a.includeDotfiles, "customPatterns", len(a.ignoreGlob))
 
-	matcher, err := ignorer.NewTimingMatcher(directory, a.includeDotfiles)
+	matcher, err := ignorer.NewMatcherWithTiming(directory, a.includeDotfiles, a.ignoreGlob)
 	if err != nil {
-		logger.Error("Could not load gitignore", "error", err)
+		logger.Error("Could not initialize file matcher", "error", err)
 		return nil, err
 	}
 
-	logger.Debug("Gitignore matcher created successfully", "initial_duration", matcher.GetLoadTime())
+	logger.Debug("File matcher created successfully", "initial_duration", matcher.GetLoadTime())
 	return matcher, nil
 }
 
@@ -179,19 +182,19 @@ func (a *AnalysisService) processSequenceCounts(sequenceMap2 map[uint16]uint32, 
 
 func (a *AnalysisService) calculateTiming(startTime time.Time, matcher *ignorer.TimingMatcher, result traversal.ConcurrentResult) domain.TimingBreakdown {
 	totalDuration := time.Since(startTime)
-	gitignoreDuration := matcher.GetTotalTime()
+	matcherDuration := matcher.GetTotalTime()
 
 	timing := domain.TimingBreakdown{
 		TotalDuration:     totalDuration,
-		GitignoreDuration: gitignoreDuration,
-		TraversalDuration: totalDuration - gitignoreDuration,
+		GitignoreDuration: matcherDuration,
+		TraversalDuration: totalDuration - matcherDuration,
 		SortingDuration:   0,
 		OutputDuration:    0,
 	}
 
 	logger.Info("Analysis completed",
 		"total_duration", totalDuration,
-		"gitignore_duration", gitignoreDuration,
+		"matcher_duration", matcherDuration,
 		"traversal_duration", timing.TraversalDuration)
 
 	return timing

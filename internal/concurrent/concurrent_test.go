@@ -187,7 +187,7 @@ func TestDiscoverFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	matcher, err := ignorer.NewMatcher(tmpDir, false)
+	matcher, err := ignorer.NewMatcher(tmpDir, false, []string{})
 	if err != nil {
 		t.Fatal(err)
 	}

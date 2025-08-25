@@ -37,6 +37,7 @@ type Model struct {
 	asciiOnly       bool
 	topNSeq         int
 	countSeq        bool
+	ignoreGlob      []string
 
 	charCounts        domain.CharCounts
 	sequenceCounts    domain.SequenceCounts
@@ -78,6 +79,7 @@ func NewModel(
 	asciiOnly bool,
 	topNSeq int,
 	countSeq bool,
+	ignoreGlob []string,
 ) Model {
 	return Model{
 		directory:         directory,
@@ -91,6 +93,7 @@ func NewModel(
 		viewMode:          ViewCharacters,
 		excludeWhitespace: true,
 		countSeq:          countSeq,
+		ignoreGlob:        ignoreGlob,
 	}
 }
 

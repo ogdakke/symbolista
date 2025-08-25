@@ -18,6 +18,7 @@ func AnalyzeSymbols(
 	sequenceConfig domain.SequenceConfig,
 	progressCallback func(filesFound, filesProcessed int),
 	topNSeq int,
+	ignoreGlob []string,
 ) (domain.AnalysisResult, error) {
 	analyzer := NewAnalysisService(
 		workerCount,
@@ -26,6 +27,7 @@ func AnalyzeSymbols(
 		sequenceConfig,
 		progressCallback,
 		topNSeq,
+		ignoreGlob,
 	)
 
 	return analyzer.AnalyzeDirectory(directory)
@@ -41,6 +43,7 @@ func CountSymbolsConcurrent(
 	includeMetadata bool,
 	topNSeq int,
 	countSequences bool,
+	ignoreGlob []string,
 ) {
 
 	var progressFunc func(int, int)
@@ -56,7 +59,7 @@ func CountSymbolsConcurrent(
 		Threshold: 2,
 	}
 
-	result, err := AnalyzeSymbols(directory, workerCount, includeDotfiles, asciiOnly, sequenceConfig, progressFunc, topNSeq)
+	result, err := AnalyzeSymbols(directory, workerCount, includeDotfiles, asciiOnly, sequenceConfig, progressFunc, topNSeq, ignoreGlob)
 
 	fmt.Fprintf(os.Stderr, "\n")
 
@@ -72,13 +75,13 @@ func CountSymbolsConcurrent(
 	result.Timing.OutputDuration = outputDuration
 	totalDuration := result.Timing.TotalDuration + outputDuration
 
-	fmt.Fprintf(os.Stderr, "Files/directories ignored: %d\n", result.FilesIgnored)
+	fmt.Fprintf(os.Stderr, "Files scanned: %d\n", result.FilesFound-result.FilesIgnored)
 	fmt.Fprintf(os.Stderr, "Total characters: %d\n", result.TotalChars)
 	fmt.Fprintf(os.Stderr, "Unique characters: %d\n", result.UniqueChars)
 
 	if logger.GetVerbosity() > 0 {
 		fmt.Fprintf(os.Stderr, "\nTiming Breakdown:\n")
-		fmt.Fprintf(os.Stderr, "  Gitignore initialization: %s\n", result.Timing.GitignoreDuration)
+		fmt.Fprintf(os.Stderr, "  File matcher initialization: %s\n", result.Timing.GitignoreDuration)
 		fmt.Fprintf(os.Stderr, "  File traversal & counting: %s\n", result.Timing.TraversalDuration)
 		fmt.Fprintf(os.Stderr, "  Sorting results: %s\n", result.Timing.SortingDuration)
 		fmt.Fprintf(os.Stderr, "  Output formatting: %s\n", result.Timing.OutputDuration)

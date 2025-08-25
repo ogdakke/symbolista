@@ -10,20 +10,23 @@ import (
 type Matcher struct {
 	gitignoreMatcher *GitignoreMatcher
 	extensionIgnorer *ExtensionIgnorer
+	customIgnorer    *CustomIgnorer
 	includeDotfiles  bool
 }
 
-func NewMatcher(basePath string, includeDotfiles bool) (*Matcher, error) {
+func NewMatcher(basePath string, includeDotfiles bool, ignoreGlob []string) (*Matcher, error) {
 	gitignoreMatcher, err := NewGitignoreMatcher(basePath)
 	if err != nil {
 		return nil, err
 	}
 
 	extensionIgnorer := NewExtensionIgnorer()
+	customIgnorer := NewCustomIgnorer(ignoreGlob)
 
 	matcher := &Matcher{
 		gitignoreMatcher: gitignoreMatcher,
 		extensionIgnorer: extensionIgnorer,
+		customIgnorer:    customIgnorer,
 		includeDotfiles:  includeDotfiles,
 	}
 
@@ -40,6 +43,10 @@ func (m *Matcher) ShouldIgnore(path string) bool {
 	}
 
 	if m.extensionIgnorer.ShouldIgnore(path) {
+		return true
+	}
+
+	if m.customIgnorer.ShouldIgnore(path) {
 		return true
 	}
 

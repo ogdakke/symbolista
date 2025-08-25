@@ -25,7 +25,7 @@ func (m Model) Init() tea.Cmd {
 		return tea.EnterAltScreen
 	}
 	return tea.Batch(
-		startAnalysis(m.directory, m.workerCount, m.includeDotfiles, m.asciiOnly, m.topNSeq, m.countSeq),
+		startAnalysis(m.directory, m.workerCount, m.includeDotfiles, m.asciiOnly, m.topNSeq, m.countSeq, m.ignoreGlob),
 		tea.EnterAltScreen,
 	)
 }
@@ -81,7 +81,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.ready {
 				m.loading = true
 				m.ready = false
-				return m, startAnalysis(m.directory, m.workerCount, m.includeDotfiles, m.asciiOnly, m.topNSeq, m.countSeq)
+				return m, startAnalysis(m.directory, m.workerCount, m.includeDotfiles, m.asciiOnly, m.topNSeq, m.countSeq, m.ignoreGlob)
 			}
 		case "f":
 			if m.ready {
@@ -200,16 +200,16 @@ func (m Model) View() string {
 	}
 
 	var fileStats string
+	filesScanned := m.result.FilesFound - m.result.FilesIgnored
 	if m.countSeq {
-		fileStats = fmt.Sprintf("Found: %d | Processed: %d | Files/dirs ignored: %d | Total chars: %d | Unique sequences: %d",
-			m.result.FilesFound, m.result.FilesFound-m.result.FilesIgnored, m.result.FilesIgnored, m.result.TotalChars, m.result.UniqueSequences)
+		fileStats = fmt.Sprintf("Found: %d | Scanned: %d | Total chars: %d | Unique sequences: %d",
+			m.result.FilesFound, filesScanned, m.result.TotalChars, m.result.UniqueSequences)
 	} else {
-		fileStats = fmt.Sprintf("Found: %d | Processed: %d | Files/dirs ignored: %d | Total chars: %d | Sequences not counted",
-			m.result.FilesFound, m.result.FilesFound-m.result.FilesIgnored, m.result.FilesIgnored, m.result.TotalChars)
-
+		fileStats = fmt.Sprintf("Found: %d | Scanned: %d | Total chars: %d | Sequences not counted",
+			m.result.FilesFound, filesScanned, m.result.TotalChars)
 	}
 
-	timingStats := fmt.Sprintf("Timing: Total %s | Gitignore %s | Traversal %s | Sorting %s",
+	timingStats := fmt.Sprintf("Timing: Total %s | Matcher %s | Traversal %s | Sorting %s",
 		m.result.Timing.TotalDuration,
 		m.result.Timing.GitignoreDuration,
 		m.result.Timing.TraversalDuration,

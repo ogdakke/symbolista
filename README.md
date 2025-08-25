@@ -21,23 +21,23 @@ go install github.com/ogdakke/symbolista@latest
 ```sh
 Usage:
   symbolista [directory] [flags]
+  symbolista help [topic]
 
 Flags:
-      --tui                Launch interactive TUI interface
-  -N, --top-n-seq int      Maximum number of sequences to display (default 100)
-  -c, --count-sequences    Count sequences (default true)
-      --ascii-only         Count only ASCII characters. Use --ascii-only=false to include all Unicode characters (default true)
-  -f, --format string      Output format (table, json, csv) (default "table")
-  -j, --from-json string   Load data from JSON file and launch TUI (requires --tui flag)
-  -h, --help               help for symbolista
-      --include-dotfiles   Include dotfiles in analysis (default false)
-  -m, --metadata           Include metadata in JSON output (directory, file counts, timing info) (default true)
-  -p, --percentages        Show percentages in output (default true)
-  -V, --verbose count      Increase verbosity (-V info, -VV debug, -VVV trace)
-  -v, --version            Show version and exit
-  -w, --workers int        Number of worker goroutines (0 = auto-detect based on CPU cores)
-
-```
+      --ascii-only            Count only ASCII characters. Use --ascii-only=false to include all Unicode characters (default true)
+  -c, --count-sequences       Count sequences (default true)
+  -f, --format string         Output format (table, json, csv) (default "table")
+  -h, --help                  help for symbolista
+  -i, --ignore-glob strings   Additional patterns to ignore (use 'symbolista help ignore-glob' for examples)
+      --include-dotfiles      Include dotfiles in analysis (default false)
+  -m, --metadata              Include metadata in JSON output (directory, file counts, timing info) (default true)
+  -o, --open string           Load data from JSON file and launch TUI (requires --tui flag)
+  -p, --percentages           Show percentages in output (default true)
+  -N, --top-n-seq int         Maximum number of sequences to display (default 100)
+      --tui                   Launch interactive TUI interface
+  -V, --verbose count         Increase verbosity (-V info, -VV debug, -VVV trace)
+  -v, --version               Show version and exit
+  -w, --workers int           Number of worker goroutines (0 = auto-detect based on CPU cores)```
 
 ## Examples
 

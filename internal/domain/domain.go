@@ -38,7 +38,7 @@ func (c CharCounts) Swap(i, j int) { c[i], c[j] = c[j], c[i] }
 
 type TimingBreakdown struct {
 	TotalDuration     time.Duration `json:"total_duration"`
-	GitignoreDuration time.Duration `json:"gitignore_duration"`
+	GitignoreDuration time.Duration `json:"file_matcher_duration"` // Renamed but kept field for compatibility
 	TraversalDuration time.Duration `json:"traversal_duration"`
 	SortingDuration   time.Duration `json:"sorting_duration"`
 	OutputDuration    time.Duration `json:"output_duration"`

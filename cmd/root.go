@@ -27,15 +27,39 @@ var (
 	jsonFile        string
 	topNSeq         int
 	countSequences  bool
+	ignoreGlob      []string
 )
 
 var rootCmd = &cobra.Command{
 	Use:   "symbolista [directory]",
 	Short: "Count symbols and characters in a codebase",
 	Long: `Symbolista recursively counts symbols and characters in a codebase,
-respecting gitignore rules and outputting the most used characters with counts and percentages.`,
-	Args: cobra.MaximumNArgs(1),
+respecting gitignore rules and outputting the most used characters with counts and percentages.
+
+Use 'symbolista help [topic]' for detailed help on specific features.`,
+	Args: cobra.ArbitraryArgs,
 	Run: func(cmd *cobra.Command, args []string) {
+		// Handle help command
+		if len(args) == 1 && args[0] == "help" {
+			cmd.Help()
+			fmt.Println()
+			showAvailableTopics()
+			fmt.Println("\nUse 'symbolista help [topic]' for detailed information.")
+			return
+		}
+
+		// Handle help with topic
+		if len(args) >= 2 && args[0] == "help" {
+			showTopicHelp(args[1])
+			return
+		}
+
+		// Check for invalid arguments
+		if len(args) > 1 && args[0] != "help" {
+			fmt.Printf("Error: too many arguments. Expected at most 1 directory argument or 'help [topic]'\n")
+			os.Exit(1)
+		}
+
 		if showVersion {
 			fmt.Println(Version)
 			return
@@ -44,6 +68,15 @@ respecting gitignore rules and outputting the most used characters with counts a
 		if jsonFile != "" && !useTUI {
 			fmt.Println("Error: --from-json flag requires --tui flag")
 			os.Exit(1)
+		}
+
+		if jsonFile == "" && len(args) == 0 {
+			cmd.Help()
+			return
+		}
+		if showVersion {
+			fmt.Println(Version)
+			return
 		}
 
 		if jsonFile == "" && len(args) == 0 {
@@ -70,7 +103,7 @@ respecting gitignore rules and outputting the most used characters with counts a
 				return
 			}
 			logger.Info("Starting TUI mode", "directory", dir, "verbosity", verboseCount, "workers", workerCount, "includeDotfiles", includeDotfiles, "asciiOnly", asciiOnly, "topNSeq", topNSeq)
-			err := tui.RunTUI(dir, showPercentages, workerCount, includeDotfiles, asciiOnly, topNSeq, countSequences)
+			err := tui.RunTUI(dir, showPercentages, workerCount, includeDotfiles, asciiOnly, topNSeq, countSequences, ignoreGlob)
 			if err != nil {
 				fmt.Printf("TUI error: %v\n", err)
 				os.Exit(1)
@@ -93,6 +126,7 @@ respecting gitignore rules and outputting the most used characters with counts a
 			includeMetadata,
 			topNSeq,
 			countSequences,
+			ignoreGlob,
 		)
 
 		totalExecutionTime := time.Since(startTime)
@@ -119,7 +153,8 @@ func init() {
 	rootCmd.Flags().BoolVar(&asciiOnly, "ascii-only", true, "Count only ASCII characters. Use --ascii-only=false to include all Unicode characters")
 	rootCmd.Flags().BoolVar(&useTUI, "tui", false, "Launch interactive TUI interface")
 	rootCmd.Flags().BoolVarP(&includeMetadata, "metadata", "m", true, "Include metadata in JSON output (directory, file counts, timing info)")
-	rootCmd.Flags().StringVarP(&jsonFile, "from-json", "j", "", "Load data from JSON file and launch TUI (requires --tui flag)")
+	rootCmd.Flags().StringVarP(&jsonFile, "open", "o", "", "Load data from JSON file and launch TUI (requires --tui flag)")
 	rootCmd.Flags().IntVarP(&topNSeq, "top-n-seq", "N", 100, "Maximum number of sequences to display")
 	rootCmd.Flags().BoolVarP(&countSequences, "count-sequences", "c", true, "Count sequences")
+	rootCmd.Flags().StringSliceVarP(&ignoreGlob, "ignore-glob", "i", []string{}, "Additional patterns to ignore (use 'symbolista help ignore-glob' for examples)")
 }
