@@ -1,6 +1,8 @@
-# Symbol Counter
+# Symbolista
 
-this counts the occurrences of symbols and sequences of symbols in a directory's files.
+this tool counts the occurrences of symbols and sequences of symbols in a directory's files.
+
+<img width="1965" height="1380" alt="screenshot-2025-08-26_00-11-18" src="https://github.com/user-attachments/assets/992c5500-7097-4b2b-bc2a-9f90d472f297" />
 
 I used it to decide which keys I wanted to remap, based on the frequency of use while programming
 
