@@ -1,34 +1,20 @@
 package concurrent
 
 import (
+	"errors"
 	"maps"
 	"sync"
 	"time"
+
+	"github.com/ogdakke/symbolista/internal/domain"
+	"github.com/ogdakke/symbolista/internal/processor"
 )
 
-type FileJob struct {
-	Path           string
-	Content        []byte
-	AsciiOnly      bool
-	SequenceConfig SequenceConfig
-}
-
-type SequenceConfig struct {
-	Enabled   bool
-	MinLength int
-	MaxLength int
-	Threshold int
-}
+var (
+	ErrNonUTF8File = errors.New("file contains non-UTF8 content")
+)
 
 type ProgressCallback func(filesFound, filesProcessed int)
-
-type CharCountResult struct {
-	CharMap      map[rune]int
-	SequenceMap2 map[uint16]uint32
-	SequenceMap3 map[uint32]uint32
-	FileCount    int
-	CharCount    int
-}
 
 type Worker struct {
 	fileCount int
@@ -36,11 +22,12 @@ type Worker struct {
 
 type WorkerPool struct {
 	workerCount int
-	jobs        chan FileJob
-	results     chan CharCountResult
+	jobs        chan domain.FileJob
+	results     chan domain.CharCountResult
 	done        chan bool
 	wg          sync.WaitGroup
 	workers     []*Worker
+	processor   *processor.FileProcessor
 }
 
 type ResultTiming struct {
@@ -74,7 +61,7 @@ func NewResultCollector() *ResultCollector {
 	}
 }
 
-func (rc *ResultCollector) AddResult(result CharCountResult) {
+func (rc *ResultCollector) AddResult(result domain.CharCountResult) {
 	rc.mu.Lock()
 	defer rc.mu.Unlock()
 	startAdding := time.Now()

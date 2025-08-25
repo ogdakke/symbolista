@@ -8,8 +8,10 @@ import (
 	"unicode/utf8"
 
 	"github.com/ogdakke/symbolista/internal/concurrent"
+	"github.com/ogdakke/symbolista/internal/domain"
 	"github.com/ogdakke/symbolista/internal/ignorer"
 	"github.com/ogdakke/symbolista/internal/logger"
+	"github.com/ogdakke/symbolista/internal/processor"
 )
 
 type FileProcessor func(path string, content []byte) error
@@ -88,7 +90,7 @@ func WalkDirectoryConcurrent(
 	matcher *ignorer.Matcher,
 	workerCount int,
 	asciiOnly bool,
-	sequenceConfig concurrent.SequenceConfig,
+	sequenceConfig domain.SequenceConfig,
 	progressCallback concurrent.ProgressCallback,
 ) (ConcurrentResult, error) {
 	if workerCount <= 0 {
@@ -97,7 +99,8 @@ func WalkDirectoryConcurrent(
 
 	bufferSize := workerCount * 2
 
-	pool := concurrent.NewWorkerPool(workerCount, bufferSize)
+	processor := processor.NewFileProcessor()
+	pool := concurrent.NewWorkerPool(workerCount, bufferSize, processor)
 	collector := concurrent.NewResultCollector()
 
 	pool.Start()

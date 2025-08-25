@@ -7,7 +7,9 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/ogdakke/symbolista/internal/domain"
 	"github.com/ogdakke/symbolista/internal/ignorer"
+	"github.com/ogdakke/symbolista/internal/processor"
 )
 
 func TestNewWorkerPool(t *testing.T) {
@@ -24,7 +26,8 @@ func TestNewWorkerPool(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			pool := NewWorkerPool(tt.workerCount, tt.jobBufferSize)
+			processor := processor.NewFileProcessor()
+			pool := NewWorkerPool(tt.workerCount, tt.jobBufferSize, processor)
 			if pool.workerCount != tt.expectedWorkers {
 				t.Errorf("Expected %d workers, got %d", tt.expectedWorkers, pool.workerCount)
 			}
@@ -43,14 +46,14 @@ func TestResultCollector(t *testing.T) {
 			len(charMap), fileCount, totalChars, filesFound, filesIgnored)
 	}
 
-	result1 := CharCountResult{
+	result1 := domain.CharCountResult{
 		CharMap:      map[rune]int{'a': 5, 'b': 3},
 		SequenceMap2: make(map[uint16]uint32),
 		SequenceMap3: make(map[uint32]uint32),
 		FileCount:    1,
 		CharCount:    8,
 	}
-	result2 := CharCountResult{
+	result2 := domain.CharCountResult{
 		CharMap:      map[rune]int{'a': 2, 'c': 4},
 		SequenceMap2: make(map[uint16]uint32),
 		SequenceMap3: make(map[uint32]uint32),
@@ -94,7 +97,7 @@ func TestConcurrentResultCollector(t *testing.T) {
 		go func(id int) {
 			defer wg.Done()
 			for j := 0; j < resultsPerGoroutine; j++ {
-				result := CharCountResult{
+				result := domain.CharCountResult{
 					CharMap:   map[rune]int{rune('a' + id): 1},
 					FileCount: 1,
 					CharCount: 1,
@@ -134,17 +137,18 @@ func TestWorkerPool(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	pool := NewWorkerPool(2, 5)
+	processor := processor.NewFileProcessor()
+	pool := NewWorkerPool(2, 5, processor)
 	pool.Start()
 
-	job := FileJob{
+	job := domain.FileJob{
 		Path:    testFile,
 		Content: []byte(testContent),
 	}
 	pool.AddJob(job)
 	pool.CloseJobs()
 
-	var results []CharCountResult
+	var results []domain.CharCountResult
 	for result := range pool.Results() {
 		results = append(results, result)
 	}
@@ -188,11 +192,11 @@ func TestDiscoverFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	jobChan := make(chan FileJob, 10)
+	jobChan := make(chan domain.FileJob, 10)
 	var discoveryError error
 
 	collector := NewResultCollector()
-	sequenceConfig := SequenceConfig{
+	sequenceConfig := domain.SequenceConfig{
 		Enabled:   false,
 		MinLength: 2,
 		MaxLength: 3,
@@ -202,7 +206,7 @@ func TestDiscoverFiles(t *testing.T) {
 		discoveryError = err
 	})
 
-	var jobs []FileJob
+	var jobs []domain.FileJob
 	for job := range jobChan {
 		jobs = append(jobs, job)
 	}

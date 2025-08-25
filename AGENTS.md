@@ -8,9 +8,11 @@
 - `go test -run TestSpecificFunction` - Run specific test
 
 ## Code Style
-- Use standard Go formatting with `go fmt`
+- Files are not allowed to be more than 300 lines long.
+- Code should be modular.
+- Code should be easily testable.
+- There should be a reasonable separation of concerns
 - Use structured logging with `slog` via `internal/logger`
-- Error handling: wrap errors with `fmt.Errorf("context: %w", err)`
 - Use receiver methods for types (e.g. `func (c CharCounts) Len()`)
 - Comments are not allowed by default. Only when the code is very difficult to understand without, and in that case you should probably refactor it to be simpler.
 

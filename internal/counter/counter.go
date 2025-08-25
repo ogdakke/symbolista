@@ -3,16 +3,11 @@ package counter
 import (
 	"fmt"
 	"os"
-	"sort"
-	"strings"
 	"time"
 
-	"github.com/ogdakke/symbolista/internal/concurrent"
 	"github.com/ogdakke/symbolista/internal/domain"
-	"github.com/ogdakke/symbolista/internal/ignorer"
 	"github.com/ogdakke/symbolista/internal/logger"
 	"github.com/ogdakke/symbolista/internal/output"
-	"github.com/ogdakke/symbolista/internal/traversal"
 )
 
 func AnalyzeSymbols(
@@ -20,129 +15,20 @@ func AnalyzeSymbols(
 	workerCount int,
 	includeDotfiles bool,
 	asciiOnly bool,
-	sequenceConfig concurrent.SequenceConfig,
+	sequenceConfig domain.SequenceConfig,
 	progressCallback func(filesFound, filesProcessed int),
 	topNSeq int,
 ) (domain.AnalysisResult, error) {
-	startTime := time.Now()
+	analyzer := NewAnalysisService(
+		workerCount,
+		includeDotfiles,
+		asciiOnly,
+		sequenceConfig,
+		progressCallback,
+		topNSeq,
+	)
 
-	logger.Info("Initializing gitignore matcher", "directory", directory, "includeDotfiles", includeDotfiles)
-	matcher, err := ignorer.NewTimingMatcher(directory, includeDotfiles)
-
-	if err != nil {
-		logger.Error("Could not load gitignore", "error", err)
-		return domain.AnalysisResult{}, fmt.Errorf("could not load gitignore: %w", err)
-	} else {
-		logger.Debug("Gitignore matcher created successfully", "initial_duration", matcher.GetLoadTime())
-	}
-
-	logger.Info("Starting concurrent file traversal and character counting")
-	traversalStart := time.Now()
-
-	result, err := traversal.WalkDirectoryConcurrent(directory, matcher.Matcher, workerCount, asciiOnly, sequenceConfig, progressCallback)
-	traversalDuration := time.Since(traversalStart)
-
-	if err != nil {
-		logger.Error("Error during file processing", "error", err, "duration", traversalDuration)
-		return domain.AnalysisResult{}, fmt.Errorf("error processing files: %w", err)
-	}
-
-	gitignoreDuration := matcher.GetTotalTime()
-
-	charMap := result.CharMap
-	sequenceMap2 := result.SequenceMap2
-	sequenceMap3 := result.SequenceMap3
-
-	// Convert uint16/uint32 keys back to strings and combine
-	sequenceMap := make(map[string]int)
-	for k2, count := range sequenceMap2 {
-		seq := string([]byte{byte(k2 >> 8), byte(k2)})
-		sequenceMap[seq] = int(count)
-	}
-	for k3, count := range sequenceMap3 {
-		seq := string([]byte{byte(k3 >> 16), byte(k3 >> 8), byte(k3)})
-		sequenceMap[seq] = int(count)
-	}
-	totalChars := result.TotalChars
-	processedFiles := result.FileCount
-	filesFound := result.FilesFound
-	filesIgnored := result.FilesIgnored
-
-	logger.Info("File processing completed",
-		"files_found", filesFound,
-		"files_processed", processedFiles,
-		"files_ignored", filesIgnored,
-		"total_characters", totalChars,
-		"unique_characters", len(charMap),
-		"traversal_duration", traversalDuration)
-
-	sortingStart := time.Now()
-
-	// Process character counts
-	var counts domain.CharCounts
-	for char, count := range charMap {
-		percentage := float64(count) / float64(totalChars) * 100
-		counts = append(counts, domain.CharCount{
-			Char:       strings.ToLower(string(char)),
-			Count:      count,
-			Percentage: percentage,
-		})
-	}
-	sort.Sort(counts)
-
-	// Process sequence counts
-	var sequenceCounts domain.SequenceCounts
-	totalSequences := 0
-	for _, count := range sequenceMap {
-		totalSequences += count
-	}
-
-	for sequence, count := range sequenceMap {
-		if count >= sequenceConfig.Threshold {
-			percentage := float64(count) / float64(totalSequences) * 100
-			sequenceCounts = append(sequenceCounts, domain.SequenceCount{
-				Sequence:   sequence,
-				Count:      count,
-				Percentage: percentage,
-			})
-		}
-	}
-	sort.Sort(sequenceCounts)
-
-	// Limit sequences to top N if specified
-	if topNSeq > 0 && len(sequenceCounts) > topNSeq {
-		sequenceCounts = sequenceCounts[:topNSeq]
-	}
-
-	sortingDuration := time.Since(sortingStart)
-	logger.Debug("Counts sorted", "unique_chars", len(counts), "unique_sequences", len(sequenceCounts), "duration", sortingDuration)
-
-	totalDuration := time.Since(startTime)
-
-	timing := domain.TimingBreakdown{
-		TotalDuration:     totalDuration,
-		GitignoreDuration: gitignoreDuration,
-		TraversalDuration: traversalDuration,
-		SortingDuration:   sortingDuration,
-		OutputDuration:    0, // Will be set by the caller
-	}
-
-	logger.Info("Analysis completed",
-		"total_duration", totalDuration,
-		"gitignore_duration", gitignoreDuration,
-		"traversal_duration", traversalDuration,
-		"sorting_duration", sortingDuration)
-
-	return domain.AnalysisResult{
-		CharCounts:      counts,
-		SequenceCounts:  sequenceCounts,
-		FilesFound:      filesFound,
-		FilesIgnored:    filesIgnored,
-		TotalChars:      totalChars,
-		UniqueChars:     len(charMap),
-		UniqueSequences: len(sequenceMap),
-		Timing:          timing,
-	}, nil
+	return analyzer.AnalyzeDirectory(directory)
 }
 
 func CountSymbolsConcurrent(
@@ -163,7 +49,7 @@ func CountSymbolsConcurrent(
 		fmt.Fprintf(os.Stderr, "\rFiles found: %d, Processed: %d", filesFound, filesProcessed)
 	}
 
-	sequenceConfig := concurrent.SequenceConfig{
+	sequenceConfig := domain.SequenceConfig{
 		Enabled:   countSequences,
 		MinLength: 2,
 		MaxLength: 3,

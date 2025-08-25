@@ -84,3 +84,27 @@ func Filter[T any](ss []T, test func(T) bool) (ret []T) {
 	}
 	return
 }
+
+type FileProcessor struct{}
+
+type FileJob struct {
+	Path           string
+	Content        []byte
+	AsciiOnly      bool
+	SequenceConfig SequenceConfig
+}
+
+type SequenceConfig struct {
+	Enabled   bool
+	MinLength int
+	MaxLength int
+	Threshold int
+}
+
+type CharCountResult struct {
+	CharMap      map[rune]int
+	SequenceMap2 map[uint16]uint32
+	SequenceMap3 map[uint32]uint32
+	FileCount    int
+	CharCount    int
+}
