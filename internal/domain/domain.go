@@ -71,6 +71,7 @@ type JSONResult struct {
 }
 
 type JSONOutput struct {
+	Version  int           `json:"version"`
 	Result   JSONResult    `json:"result"`
 	Metadata *JSONMetadata `json:"metadata,omitempty"`
 }

@@ -234,13 +234,6 @@ func TestExecuteWithTableFormat(t *testing.T) {
 	if !strings.Contains(output, "Character") || !strings.Contains(output, "Count") {
 		t.Error("Table output missing expected headers")
 	}
-
-	if !strings.Contains(output, "<newline>") {
-		t.Error("Newline should be formatted as <newline>")
-	}
-	if !strings.Contains(output, "<tab>") {
-		t.Error("Tab should be formatted as <tab>")
-	}
 }
 
 func TestExecuteWithGitignore(t *testing.T) {

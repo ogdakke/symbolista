@@ -130,6 +130,7 @@ func (o *Outputter) OutputJSON(
 	}
 
 	output := domain.JSONOutput{
+		Version: 1,
 		Result: domain.JSONResult{
 			Characters: counts,
 			Sequences:  result.SequenceCounts,
@@ -163,13 +164,13 @@ func formatChars(counts domain.CharCounts, onChar OnCharFunc) domain.CharCounts 
 		char := c.Char
 		switch c.Char {
 		case " ":
-			char = "<space>"
+			char = "⎵"
 		case "\t":
-			char = "<tab>"
+			char = "⇥"
 		case "\n":
-			char = "<newline>"
+			char = "↵"
 		case "\r":
-			char = "<return>"
+			char = "⏎"
 		case "\f":
 			char = "<formfeed>"
 		case "\v":
