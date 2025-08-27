@@ -39,7 +39,8 @@ Flags:
       --tui                   Launch interactive TUI interface
   -V, --verbose count         Increase verbosity (-V info, -VV debug, -VVV trace)
   -v, --version               Show version and exit
-  -w, --workers int           Number of worker goroutines (0 = auto-detect based on CPU cores)```
+  -w, --workers int           Number of worker goroutines (0 = auto-detect based on CPU cores)
+```
 
 ## Examples
 
