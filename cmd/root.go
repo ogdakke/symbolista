@@ -12,7 +12,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const Version = "v0.2.1"
+const Version = "v0.2.2"
 
 var (
 	outputFormat    string
